@@ -1,97 +1,88 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Wik/Lex"
+description: "A modern AST-based view engine for PHP 8.1+ — fast, expressive, and framework-agnostic."
 ---
 
-## Setting up
+Wik/Lex is a production-grade PHP template engine that compiles `.lex` templates through a full AST pipeline — Lexer → Parser → Validator → Optimizer → PHP file. It works with any PHP project and requires no framework.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="box" href="/installation">
+    Install via Composer and get up and running in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Render your first template with the fluent API or config file
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Template Syntax" icon="code" href="/syntax/echo-comments">
+    Learn the full `.lex` syntax: echo, directives, loops, and includes
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Components" icon="puzzle-piece" href="/components/overview">
+    Build reusable UI with PascalCase component tags and named slots
   </Card>
-</Columns>
+  <Card title="Layout Inheritance" icon="layer-group" href="/layouts/inheritance">
+    Compose pages from layouts with sections, yields, and stacks
+  </Card>
+  <Card title="Sandbox Mode" icon="shield" href="/security/sandbox">
+    Safely render user-submitted templates with expression whitelisting
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Install the package">
+    Add Wik/Lex to your project with Composer:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+    ```bash
+    composer require wik/lexer
+    ```
+  </Step>
+  <Step title="Create a config file">
+    Add `lex.config.json` to your project root:
 
-## Need inspiration?
+    ```json lex.config.json
+    {
+      "viewPaths": ["views", "resources/views"],
+      "production": false,
+      "sandbox": false
+    }
+    ```
+  </Step>
+  <Step title="Write a template">
+    Create a `.lex` file in your views directory:
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    ```html views/home.lex
+    <h1>{{ $title }}</h1>
+
+    #isset($user)
+        <p>Welcome back, {{ $user->name }}!</p>
+    #endisset
+    ```
+  </Step>
+  <Step title="Render it">
+    Call `render()` from your application code:
+
+    ```php
+    use Wik\Lexer\Lexer;
+
+    $lexer = Lexer::fromConfig();
+    echo $lexer->render('home', ['title' => 'Hello World', 'user' => $user]);
+    ```
+  </Step>
+</Steps>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="AST compilation pipeline" icon="diagram-project">
+    Templates are compiled once through a full parse tree — never evaluated with regex at runtime.
+  </Card>
+  <Card title="Dependency graph cache" icon="arrows-rotate">
+    When a shared partial or layout changes, every template that imports it is automatically recompiled.
+  </Card>
+  <Card title="Custom directives" icon="wand-magic-sparkles">
+    Register any PHP callable as a template directive, resolved at compile time.
+  </Card>
+  <Card title="CLI tooling" icon="terminal">
+    Precompile templates, clear caches, run benchmarks, and validate syntax from the command line.
+  </Card>
+</CardGroup>

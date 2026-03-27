@@ -1,80 +1,149 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start"
+description: "Render your first template in minutes using Wik/Lex"
 ---
 
-## Get started in three steps
+This guide gets you from installation to a working rendered page in under five minutes.
 
-Get your documentation site running locally and make your first customization.
+<Tabs>
+  <Tab title="Config file (recommended)">
+    <Steps>
+      <Step title="Install via Composer">
+        ```bash
+        composer require wik/lexer
+        ```
+      </Step>
+      <Step title="Create lex.config.json">
+        Place this file at your project root. Lex walks up from the current working directory to find it automatically.
 
-### Step 1: Set up your local environment
+        ```json lex.config.json
+        {
+          "viewPaths": ["views", "resources/views"],
+          "production": false,
+          "sandbox": false
+        }
+        ```
+      </Step>
+      <Step title="Write a template">
+        Create `views/home.lex`:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+        ```html views/home.lex
+        <h1>{{ $title }}</h1>
 
-### Step 2: Deploy your changes
+        #isset($user)
+            <p>Welcome back, {{ $user->name }}!</p>
+        #endisset
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+        #foreach($posts as $post)
+            <article>
+                <h2>{{ $loop->iteration }}. {{ $post->title }}</h2>
+                #if($loop->first)
+                    <span class="badge">Latest</span>
+                #endif
+            </article>
+        #endforeach
+        ```
+      </Step>
+      <Step title="Render it">
+        Call `Lexer::fromConfig()` from anywhere inside your project — it finds `lex.config.json` automatically.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+        ```php
+        use Wik\Lexer\Lexer;
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+        $lexer = Lexer::fromConfig();
 
-### Step 3: Go live
+        echo $lexer->render('home', [
+            'title' => 'Hello World',
+            'user'  => $user,
+            'posts' => $posts,
+        ]);
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Fluent API">
+    <Steps>
+      <Step title="Install via Composer">
+        ```bash
+        composer require wik/lexer
+        ```
+      </Step>
+      <Step title="Write a template">
+        Create `views/home.lex`:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+        ```html views/home.lex
+        <h1>{{ $title }}</h1>
+
+        #foreach($items as $item)
+            <li>{{ $item->name }}</li>
+        #endforeach
+        ```
+      </Step>
+      <Step title="Configure and render">
+        Build the `Lexer` instance with the fluent API and call `render()`:
+
+        ```php
+        use Wik\Lexer\Lexer;
+
+        $lexer = (new Lexer())
+            ->paths([__DIR__ . '/views']);
+
+        echo $lexer->render('home', [
+            'title' => 'Hello World',
+            'items' => $items,
+        ]);
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Template name resolution
+
+Template names use **dot notation** — dots are converted to directory separators:
+
+| Template name | Resolved file |
+|---|---|
+| `'home'` | `views/home.lex` |
+| `'layouts.app'` | `views/layouts/app.lex` |
+| `'partials.header'` | `views/partials/header.lex` |
+| `'admin.users.index'` | `views/admin/users/index.lex` |
+
+## Rendering methods
+
+<CodeGroup>
+
+```php render() — by name
+// Render a named template (dot notation)
+// In dev mode, this also injects the debug payload for DevTools
+$html = $lexer->render('home', ['title' => 'Hello']);
+```
+
+```php renderFile() — by path
+// Render a template by its absolute file path
+// Useful for one-off files outside the configured view paths
+$html = $lexer->renderFile('/absolute/path/to/template.lex', ['key' => 'value']);
+```
+
+</CodeGroup>
+
+<Note>
+  In development mode, `render()` automatically injects a `__lex_debug__` JSON payload into the HTML response for the [Chrome DevTools extension](/devtools). In production mode (`setProduction()`), no payload is injected — zero overhead.
+</Note>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Template syntax" icon="code" href="/syntax/echo-comments">
+    Learn echo, directives, loops, and includes
+  </Card>
+  <Card title="Layouts & components" icon="layer-group" href="/layouts/inheritance">
+    Build pages with layout inheritance and reusable components
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Explore all configuration options and the fluent API
+  </Card>
+  <Card title="Production mode" icon="rocket" href="/production">
+    Optimize for production with precompiled templates
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

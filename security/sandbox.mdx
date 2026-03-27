@@ -1,0 +1,286 @@
+---
+title: "Sandbox mode"
+description: "Safely render user-submitted templates with expression whitelisting and blocked functions"
+---
+
+Sandbox mode restricts what template authors can do inside a `.lex` file. Use it whenever you render templates that were written or modified by end users — for example, email newsletter editors, report builders, or any CMS feature that lets users author their own markup.
+
+Without sandbox mode, a template author can call arbitrary PHP functions, use raw echo, or embed `#php` blocks. Sandbox mode removes those capabilities so you can safely compile and render user-supplied content.
+
+## Enabling sandbox mode
+
+Call `enableSandbox()` on your `Lexer` instance. You can optionally pass a `SandboxConfig` object to control exactly what is restricted.
+
+```php
+use Wik\Lexer\Lexer;
+use Wik\Lexer\Security\SandboxConfig;
+
+// Secure defaults — raw echo forbidden, no PHP calls, no custom directives
+$lexer = (new Lexer())
+    ->paths([__DIR__ . '/views'])
+    ->enableSandbox();
+```
+
+To use a specific preset or to customise restrictions, pass a `SandboxConfig`:
+
+```php
+$lexer = (new Lexer())
+    ->paths([__DIR__ . '/views'])
+    ->enableSandbox()
+    ->setSandboxConfig(
+        SandboxConfig::secure()
+            ->withAllowedFunctions(['date', 'number_format', 'strtolower'])
+    );
+```
+
+## Configuration presets
+
+`SandboxConfig` ships with two factory methods covering the most common needs.
+
+<Tabs>
+  <Tab title="SandboxConfig::permissive()">
+    Starts with no restrictions except the always-blocked functions (see below). Raw echo is allowed, custom directives are allowed, and all PHP functions are callable.
+
+    Use this preset when you want to track the always-blocked list automatically without adding any additional restrictions yourself.
+
+    ```php
+    use Wik\Lexer\Security\SandboxConfig;
+
+    $config = SandboxConfig::permissive();
+
+    $lexer->enableSandbox()->setSandboxConfig($config);
+    ```
+
+    | Setting | Value |
+    |---|---|
+    | Raw echo `{!! !!}` | Allowed |
+    | PHP function calls | All allowed (except always-blocked) |
+    | Custom directives | Allowed |
+    | `#php` blocks | Allowed |
+  </Tab>
+  <Tab title="SandboxConfig::secure()">
+    Applies the most restrictive defaults. Use this preset for any genuinely untrusted content.
+
+    ```php
+    use Wik\Lexer\Security\SandboxConfig;
+
+    $config = SandboxConfig::secure()
+        ->withAllowedFunctions(['date', 'number_format', 'strtolower', 'strtoupper']);
+
+    $lexer->enableSandbox()->setSandboxConfig($config);
+    ```
+
+    | Setting | Value |
+    |---|---|
+    | Raw echo `{!! !!}` | **Forbidden** |
+    | PHP function calls | **None allowed** unless you call `withAllowedFunctions()` |
+    | Custom directives | **Forbidden** |
+    | `#php` blocks | **Forbidden** |
+    | `new` keyword | **Forbidden** |
+  </Tab>
+</Tabs>
+
+## Fluent modifiers
+
+`SandboxConfig` is immutable. Each modifier returns a new instance.
+
+### `withAllowedFunctions(array $fns): static`
+
+Provides an explicit whitelist of PHP functions that template expressions may call. Any function not in this list throws a `TemplateSyntaxException` at compile time.
+
+```php
+SandboxConfig::secure()
+    ->withAllowedFunctions([
+        'date',
+        'number_format',
+        'strtolower',
+        'strtoupper',
+        'strlen',
+        'substr',
+        'trim',
+    ]);
+```
+
+Passing `null` means all functions are allowed (subject to the always-blocked list). Passing an empty array `[]` means no function calls are permitted at all.
+
+### `withRawEcho(bool $allow): static`
+
+Controls whether `{!! $expr !!}` raw output is permitted in the template. In `SandboxConfig::secure()` this defaults to `false`.
+
+```php
+// Explicitly re-enable raw echo on a secure config
+$config = SandboxConfig::secure()->withRawEcho(true);
+
+// Explicitly disable it on a permissive config
+$config = SandboxConfig::permissive()->withRawEcho(false);
+```
+
+### `withAllowedDirectives(array $directives): static`
+
+Whitelists specific custom directive names when `allowCustomDirectives` is `false`. This lets you allow selected trusted directives while still blocking all others.
+
+```php
+SandboxConfig::secure()
+    ->withAllowedDirectives(['datetime', 'currency']);
+```
+
+### `withCustomDirectives(bool $allow): static`
+
+Toggles whether any custom directive registered via `$lexer->directive()` may be used in the sandboxed template.
+
+## Always-blocked functions
+
+The following functions are **always forbidden**, regardless of any `SandboxConfig` setting or whitelist. They are blocked at the `ExpressionValidator` level and cannot be re-enabled:
+
+<CodeGroup>
+
+```text Code execution
+eval
+assert
+create_function
+preg_replace_callback_array
+```
+
+```text OS command execution
+exec
+system
+passthru
+shell_exec
+proc_open
+popen
+pcntl_exec
+```
+
+```text File system
+file_put_contents
+file_get_contents
+fopen
+fwrite
+fread
+fclose
+unlink
+rename
+copy
+mkdir
+rmdir
+glob
+readfile
+include
+include_once
+require
+require_once
+```
+
+```text Network
+fsockopen
+curl_exec
+curl_multi_exec
+```
+
+```text Dynamic calls
+call_user_func
+call_user_func_array
+forward_static_call
+forward_static_call_array
+```
+
+```text Reflection & class loading
+class_alias
+```
+
+```text Output & session
+header
+setcookie
+session_start
+session_destroy
+```
+
+</CodeGroup>
+
+The backtick shell execution operator (`` ` ``) is also always blocked.
+
+<Note>
+The always-blocked list is enforced whenever sandbox mode is active. `SandboxConfig::permissive()` still blocks these functions — it only removes the additional restrictions on raw echo, custom directives, and function whitelisting. The always-blocked list cannot be overridden by any sandbox preset.
+</Note>
+
+## What sandbox mode restricts
+
+| Feature | Permissive | Secure |
+|---|---|---|
+| `#php` / `#endphp` blocks | Allowed | **Blocked** |
+| Raw echo `{!! !!}` | Allowed | **Blocked** |
+| Arbitrary PHP function calls | Allowed | **Blocked** (unless whitelisted) |
+| `new` keyword in expressions | Allowed | **Blocked** |
+| Custom directives | Allowed | **Blocked** |
+| Always-blocked functions | Blocked | Blocked |
+| Backtick operator | Blocked | Blocked |
+
+## Example: user-submitted newsletter templates
+
+The following shows a realistic setup for a newsletter editor where users can personalise their own email templates.
+
+<Steps>
+  <Step title="Configure the lexer with secure sandbox">
+    ```php
+    use Wik\Lexer\Lexer;
+    use Wik\Lexer\Security\SandboxConfig;
+    use Wik\Lexer\Loader\MemoryLoader;
+
+    $config = SandboxConfig::secure()
+        ->withAllowedFunctions([
+            'strtoupper',
+            'strtolower',
+            'number_format',
+            'date',
+            'substr',
+            'strlen',
+            'trim',
+        ]);
+
+    $lexer = (new Lexer())
+        ->enableSandbox()
+        ->setSandboxConfig($config);
+    ```
+  </Step>
+  <Step title="Load the user-supplied template string">
+    ```php
+    use Wik\Lexer\Loader\MemoryLoader;
+
+    $loader = new MemoryLoader();
+    $loader->set('newsletter', $templateStringFromDatabase);
+    // Attach the loader to the lexer (see Loaders documentation)
+    ```
+  </Step>
+  <Step title="Render with subscriber data">
+    ```php
+    echo $lexer->render('newsletter', [
+        'first_name'    => $subscriber->firstName,
+        'unsubscribe'   => $subscriber->unsubscribeUrl,
+        'offer_expires' => $campaign->expiresAt,
+    ]);
+    ```
+  </Step>
+</Steps>
+
+A user-authored template like the following compiles and renders safely:
+
+```
+Hi {{ strtoupper($first_name) }},
+
+Your exclusive offer expires on {{ date('d M Y', strtotime($offer_expires)) }}.
+
+<a href="{{ $unsubscribe }}">Unsubscribe</a>
+```
+
+If the user attempts to embed a dangerous call, the compiler throws a `TemplateSyntaxException` at compile time — before any output is produced:
+
+```
+<!-- This would throw TemplateSyntaxException -->
+{{ file_get_contents('/etc/passwd') }}
+{{ exec('id') }}
+{!! $dangerousHtml !!}
+```
+
+<Warning>
+Sandbox mode uses regex-based heuristics to detect function calls — it is not a full PHP parser. For a fully isolated execution environment with zero risk of escape, run template rendering in a separate PHP process or container.
+</Warning>

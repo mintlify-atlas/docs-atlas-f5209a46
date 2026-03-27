@@ -1,0 +1,133 @@
+---
+title: "CLI reference"
+description: "Precompile templates, clear caches, benchmark, and validate from the command line"
+---
+
+After installing Wik/Lex via Composer, the `lex` binary is available at `vendor/bin/lex`. Use it to manage templates without writing PHP.
+
+```bash
+vendor/bin/lex <command>
+```
+
+<Note>
+The CLI reads your `lex.config.json` file automatically. Make sure it exists at the project root before running any command.
+</Note>
+
+## Commands
+
+<AccordionGroup>
+  <Accordion title="lex compile <path>">
+    Recursively finds every `.lex` file under `<path>` and compiles it to a PHP file in the cache directory. Use this before enabling production mode so all compiled files are ready before the first request.
+
+    ```bash
+    vendor/bin/lex compile views/
+    ```
+
+    **Arguments**
+
+    | Argument | Description |
+    |----------|-------------|
+    | `<path>` | Directory to scan recursively for `.lex` template files |
+
+    **Example: CI/CD deployment pipeline**
+
+    Run `lex compile` as a build step before switching the application to production mode. This ensures every template is precompiled and no source-file I/O happens at runtime.
+
+    ```bash
+    # In your deploy script
+    composer install --no-dev --optimize-autoloader
+    vendor/bin/lex compile views/
+    # Now safe to set "production": true in lex.config.json
+    ```
+  </Accordion>
+
+  <Accordion title="lex cache:clear <dir>">
+    Deletes the compiled PHP files and AST snapshots from the cache directory. Forces a full recompile on the next request.
+
+    ```bash
+    vendor/bin/lex cache:clear .lexer/
+    ```
+
+    **Arguments**
+
+    | Argument | Description |
+    |----------|-------------|
+    | `<dir>` | Cache directory to clear (typically `.lexer/`) |
+
+    This removes all files under `<dir>/compiled/` and `<dir>/ast/`, as well as the dependency graph at `<dir>/view_dependencies.json`.
+  </Accordion>
+
+  <Accordion title="lex benchmark <template>">
+    Renders the specified template multiple times and reports the mean render time in milliseconds. Useful for identifying slow templates before they reach production.
+
+    ```bash
+    vendor/bin/lex benchmark pages.home
+    ```
+
+    **Arguments**
+
+    | Argument | Description |
+    |----------|-------------|
+    | `<template>` | Dot-notation template name to benchmark (e.g. `pages.home`) |
+
+    The command outputs a summary showing the number of iterations, mean time, minimum, and maximum render times.
+  </Accordion>
+
+  <Accordion title="lex validate <path>">
+    Parses and validates every `.lex` file under `<path>` without rendering or writing any compiled output. Reports syntax errors, unmatched blocks, and unknown directives.
+
+    ```bash
+    vendor/bin/lex validate views/
+    ```
+
+    **Arguments**
+
+    | Argument | Description |
+    |----------|-------------|
+    | `<path>` | Directory to scan recursively for `.lex` template files |
+
+    Use this in CI pipelines to catch template errors before deployment, without touching the cache.
+
+    ```bash
+    # Validate all templates as part of a CI check
+    vendor/bin/lex validate views/
+    echo "Templates OK"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## CI/CD deployment workflow
+
+A typical production deployment runs three steps in order:
+
+<Steps>
+  <Step title="Install dependencies">
+    ```bash
+    composer install --no-dev --optimize-autoloader
+    ```
+  </Step>
+
+  <Step title="Validate templates">
+    Catch any syntax errors before the cache is built.
+
+    ```bash
+    vendor/bin/lex validate views/
+    ```
+  </Step>
+
+  <Step title="Precompile templates">
+    Write all compiled PHP files to the cache directory so no compilation happens at runtime.
+
+    ```bash
+    vendor/bin/lex compile views/
+    ```
+  </Step>
+
+  <Step title="Enable production mode">
+    Set `"production": true` in `lex.config.json`, or call `setProduction()` in your bootstrap. Lex will serve every template directly from the precompiled index with zero recompilation overhead.
+
+    ```json
+    { "production": true }
+    ```
+  </Step>
+</Steps>

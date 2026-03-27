@@ -1,0 +1,107 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Wik/Lex",
+  "projectDescription": "A modern AST-based view engine for PHP 8.1+ with custom template syntax, layout inheritance, components, sandbox mode, and a CLI.",
+  "theme": "luma",
+  "primaryColor": "#3B82F6",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1D4ED8",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Template Syntax",
+            "pages": [
+              "syntax/echo-comments",
+              "syntax/directives",
+              "syntax/loops",
+              "syntax/includes"
+            ]
+          },
+          {
+            "group": "Layouts & Components",
+            "pages": [
+              "layouts/inheritance",
+              "layouts/stacks",
+              "components/overview",
+              "components/classes"
+            ]
+          },
+          {
+            "group": "Configuration & Loaders",
+            "pages": [
+              "configuration",
+              "loaders",
+              "caching",
+              "production"
+            ]
+          },
+          {
+            "group": "Security & Extending",
+            "pages": [
+              "security/sandbox",
+              "extending/custom-directives",
+              "extending/custom-escaper"
+            ]
+          },
+          {
+            "group": "Tooling",
+            "pages": [
+              "cli",
+              "devtools",
+              "exceptions"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "AST compilation pipeline: Lexer → Parser → Validator → Optimizer → PHP file",
+    "Layout inheritance with #extends, #section, #yield, and #parent",
+    "PascalCase component tags with named slots, dynamic props, and class mounting",
+    "File cache with atomic writes and production-mode precompiled index",
+    "Dependency graph cache for automatic template invalidation",
+    "Sandbox mode with 50+ always-blocked functions and expression whitelist",
+    "Custom directives registered via PHP callable",
+    "Namespace and memory loaders for testing and multi-tenant setups",
+    "Chrome DevTools extension for component tree, section inspector, and cache viewer",
+    "CLI tool for precompiling, cache clearing, benchmarking, and validation"
+  ],
+  "publicApiSurface": [
+    "Lexer::fromConfig(string $startDir = ''): static",
+    "Lexer::render(string $name, array $data = []): string",
+    "Lexer::renderFile(string $filePath, array $data = []): string",
+    "Lexer::paths(array $paths): static",
+    "Lexer::addPath(string $path): static",
+    "Lexer::directive(string $name, callable $handler): static",
+    "Lexer::component(string $name, string $viewPath): static",
+    "Lexer::registerComponentClass(string $name, string $class): static",
+    "Lexer::componentClassNamespace(string $namespace): static",
+    "Lexer::setProduction(bool $production = true): static",
+    "Lexer::enableSandbox(?SandboxConfig $config = null): static",
+    "Lexer::setSandboxConfig(SandboxConfig $config): static",
+    "Lexer::setEscaper(EscaperInterface $escaper): static",
+    "Lexer::cache(string $dir): static",
+    "SandboxConfig::permissive(): static",
+    "SandboxConfig::secure(): static",
+    "SandboxConfig::withAllowedFunctions(array $fns): static",
+    "SandboxConfig::withRawEcho(bool $allow): static",
+    "NamespaceLoader::addNamespace(string $prefix, string $path): void",
+    "MemoryLoader::set(string $name, string $content): void",
+    "DependencyGraph::getDeps(string $template): array",
+    "DependencyGraph::getDependents(string $template): array",
+    "DependencyGraph::isStale(string $template): bool",
+    "EscaperInterface::escape(mixed $value): string"
+  ]
+}
